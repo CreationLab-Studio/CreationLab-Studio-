@@ -273,10 +273,9 @@ html.lite *{will-change:auto!important}
 .hbtn::before{content:"";position:absolute;inset:calc(var(--p)*-20)}
 .ndot{position:absolute;z-index:2;left:52%;top:5%;width:calc(var(--p)*40);height:calc(var(--p)*37);background:url('/notify-dot.png') center/contain no-repeat;pointer-events:none}
 /* แถบโซเชียลด้านล่าง */
-.social{position:fixed;z-index:25;left:0;right:0;margin:0 auto;bottom:calc(env(safe-area-inset-bottom,0px) + var(--p)*4);width:calc(var(--p)*840);height:calc(var(--p)*144);transform-origin:50% 100%;will-change:transform}
-.social::before{content:"";position:absolute;inset:0;pointer-events:none;border-style:solid;border-width:calc(var(--p)*72);border-image:url('/social-bg.png') 79 fill stretch}
-.social.docked{position:absolute;bottom:auto;top:0}
-.social-slot{position:relative;flex:none;width:100%;height:calc(var(--p)*144);margin:calc(var(--p)*52) 0 calc(var(--p)*40 + env(safe-area-inset-bottom,0px))}
+.social{position:fixed;z-index:25;left:0;right:0;margin:0 auto;bottom:calc(env(safe-area-inset-bottom,0px) + var(--p)*4);width:calc(var(--p)*840);height:calc(var(--p)*144);background:url('/social-bar.png') center/100% 100% no-repeat;transform-origin:50% 100%;will-change:transform}
+.social.docked{position:absolute;bottom:auto;top:0;background-image:url('/social-bg.png')}
+.social-slot{position:relative;flex:none;width:100%;height:calc(var(--p)*144);margin:calc(var(--p)*62) 0 calc(var(--p)*40 + env(safe-area-inset-bottom,0px))}
 .page{padding-bottom:0}
 </style>
 <style id="perf-fx">
@@ -784,22 +783,24 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
   var home = bar.nextSibling, docked = false, anim = null, ticking = false, first = true;
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* ปรับความเด้งตรงนี้ */
-  var DUR = 820, ZETA = 0.24, FREQ = 2.3, SQUASH = 0.11, STRETCH = 0.06;
+  var DUR = 720, ZETA = 0.34, FREQ = 2.2, SQUASH = 0.08, STRETCH = 0.045, OVERSHOOT = 36, MAXTRAVEL = 240;
   var probe = document.createElement('div');
   probe.style.cssText = 'position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom,0px)';
   document.body.appendChild(probe);
 
-  function keyframes(dx, dy) {
+  function keyframes(dx, dy, p) {
     var w0 = 2 * Math.PI * FREQ, wd = w0 * Math.sqrt(1 - ZETA * ZETA), k = ZETA / Math.sqrt(1 - ZETA * ZETA);
-    var N = 48, out = [];
+    var N = 48, out = [], cap = OVERSHOOT * p, sgn = dy < 0 ? -1 : 1;
+    var amp = Math.min(1, 70 * p / Math.max(1, Math.abs(dy)));
     for (var i = 0; i <= N; i++) {
       var t = i / N * DUR / 1000, env = Math.exp(-ZETA * w0 * t), sn = Math.sin(wd * t);
       var x = env * (Math.cos(wd * t) + k * sn);
-      var sy = 1 + SQUASH * env * sn * (dy < 0 ? -1 : 1) * -1;
-      var sx = 1 - STRETCH * env * sn * (dy < 0 ? -1 : 1) * -1;
+      var y = dy * x;
+      if (x < 0 && Math.abs(y) > cap) y = -sgn * cap;
+      var sq = amp * env * sn * -sgn;
       out.push({
         offset: i / N,
-        transform: 'translate3d(' + (dx * x).toFixed(2) + 'px,' + (dy * x).toFixed(2) + 'px,0) scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')'
+        transform: 'translate3d(' + (dx * Math.max(0, x)).toFixed(2) + 'px,' + y.toFixed(2) + 'px,0) scale(' + (1 - STRETCH * sq).toFixed(4) + ',' + (1 + SQUASH * sq).toFixed(4) + ')'
       });
     }
     return out;
@@ -815,8 +816,10 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
     if (!animate || reduce || !bar.animate) return;
     var b = bar.getBoundingClientRect();
     var dx = a.left - b.left, dy = (a.bottom - b.bottom);
+    var p = slot.offsetHeight / 144 || 1;
     if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) dy = on ? -14 : 14;
-    anim = bar.animate(keyframes(dx, dy), { duration: DUR, easing: 'linear' });
+    if (Math.abs(dy) > MAXTRAVEL * p) { dy = (dy < 0 ? -1 : 1) * MAXTRAVEL * p; dx = 0; }
+    anim = bar.animate(keyframes(dx, dy, p), { duration: DUR, easing: 'linear' });
     anim.onfinish = anim.oncancel = function () { anim = null; };
   }
 
