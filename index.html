@@ -86,7 +86,9 @@
   var PERF = window.PERF = { lite: false };
   var de = document.documentElement;
   try { Object.defineProperty(window, 'LITE', { get: function () { return PERF.lite; }, set: function () {}, configurable: true }); } catch (e) {}
+  try { localStorage.removeItem('perfLite'); } catch (e) {}
   function goLite() {
+    return; /* ปิดโหมดตัดแอนิเมชันอัตโนมัติ: ทุกเครื่องได้แอนิเมชันเหมือนกัน */
     if (PERF.lite) return;
     PERF.lite = true;
     de.classList.add('lite');
@@ -100,6 +102,7 @@
   })();
   var strikes = 0, sampling = false;
   function sample(ms, thr) {
+    return;
     if (sampling || PERF.lite) return;
     sampling = true;
     var last = 0, n = 0, sum = 0, end = 0;
@@ -304,6 +307,14 @@ html.lite .home-fx .pg,html.lite .home-fx .pq:nth-child(n+10){display:none}
 .sp[inert],.pp[inert]{visibility:hidden}
 .sp:not(.on) *,.pp:not(.on) *{animation-play-state:paused!important}
 </style>
+<style id="uniform-light">
+/* ทุกเครื่องได้เอฟเฟกต์ชุดเดียวกัน แต่วาดแบบเบา: ไม่ค้างเลเยอร์ GPU ไม่ใช้ฟิลเตอร์กับของที่ขยับตลอด */
+*{will-change:auto!important}
+.tw svg{filter:none!important}
+.social,.social .bgl{will-change:transform,opacity!important}
+.pcard,.social,.pg-ghost{backface-visibility:hidden}
+img{-webkit-user-drag:none;image-rendering:auto}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -440,7 +451,7 @@ if (SB.url) { PRODUCTS.length = 0; try { PRODUCTS.push(...JSON.parse(localStorag
   }
   /* เส้นการเคลื่อนที่แบบสปริง: พุ่งเลยเป้านิดหนึ่งแล้วเด้งกลับ */
   var CURVE = (function () {
-    var a = [], N = 40, T = .68, z = .6, w = 15, wd = w * Math.sqrt(1 - z * z);
+    var a = [], N = 26, T = .68, z = .6, w = 15, wd = w * Math.sqrt(1 - z * z);
     for (var i = 0; i <= N; i++) {
       var t = i / N * T, e = Math.exp(-z * w * t);
       var x = 1 - e * (Math.cos(wd * t) + z * w / wd * Math.sin(wd * t));
@@ -454,8 +465,7 @@ if (SB.url) { PRODUCTS.length = 0; try { PRODUCTS.push(...JSON.parse(localStorag
     return CURVE.map(function (c) {
       var x = c[0], v = c[1], over = Math.max(0, x - 1);
       var tx = incoming ? dir * dist * (1 - x) : -dir * dist * x;
-      return { transform: 'translate3d(' + tx.toFixed(1) + 'px,0,0) skewX(' + (-dir * Math.max(-1, Math.min(7, v * .9))).toFixed(2) +
-        'deg) scale(' + (1 - over * .7).toFixed(4) + ',' + (1 + over * .45).toFixed(4) + ')' };
+      return { transform: 'translate3d(' + tx.toFixed(1) + 'px,0,0) scale(' + (1 - over * .7).toFixed(4) + ',' + (1 + over * .45).toFixed(4) + ')' };
     });
   }
   function onScreen() {
@@ -481,7 +491,7 @@ if (SB.url) { PRODUCTS.length = 0; try { PRODUCTS.push(...JSON.parse(localStorag
     /* หน้าที่มีสินค้าน้อย: ยืดหน้าให้พอเลื่อนมาถึงตำแหน่งเดียวกันได้ */
     host.style.minHeight = '';
     if (host.offsetHeight < y + window.innerHeight) host.style.minHeight = Math.ceil(y + window.innerHeight) + 'px';
-    window.scrollTo({ top: y, behavior: 'instant' });
+    try { window.scrollTo({ top: y, left: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, y); }
   }
   function go(dir) {
     var t = total();
@@ -525,7 +535,12 @@ if (SB.url) { PRODUCTS.length = 0; try { PRODUCTS.push(...JSON.parse(localStorag
       move(o.el, o.r.top, neu[0].r.top, true);
     });
     anims.push(label.animate([{ transform: 'translateX(' + dir * 100 + '%)', opacity: 0 }, { transform: 'translateX(' + -dir * 8 + '%)', opacity: 1, offset: .6 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'ease-out' }));
-    run = { ghost: ghost, anims: anims, timer: setTimeout(finish, DUR + wait + 30) };
+    var me = { ghost: ghost, anims: anims, timer: setTimeout(function () { if (run === me) finish(); }, DUR + wait + 2500) };
+    run = me;
+    /* จบเมื่ออนิเมชันเล่นจบจริง (ไม่ใช่ตามเวลานาฬิกา) เครื่องช้าจึงไม่โดนตัดกลางคัน */
+    try {
+      Promise.all(anims.map(function (a) { return a.finished; })).then(function () { if (run === me) finish(); }, function () {});
+    } catch (e) {}
   }
   nav.addEventListener('pointerdown', function (e) {
     var a = e.target.closest('a[href^="#pg"]');
@@ -602,7 +617,7 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
 </script>
 <script>(()=>{if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;const e=document.querySelector(".app");e&&e.animate&&e.animate([{transform:"translateY(36px)",opacity:0,offset:0,easing:"cubic-bezier(.2,.8,.25,1)"},{transform:"translateY(-8px)",opacity:1,offset:.55,easing:"ease-in-out"},{transform:"translateY(3px)",offset:.78,easing:"ease-in-out"},{transform:"translateY(0)",opacity:1}],{duration:700})})();
 </script>
-<script>(()=>{const t=document.getElementById("spFx");if(!t)return;let n=7;const i=()=>(n=16807*n%2147483647)/2147483647,o=(a,b)=>a+i()*(b-a);let h="";[[-250,150,18,0,140,-100],[300,1100,22,-7,-150,110],[-280,2000,20,-4,150,-90]].forEach(([l,y,d,dl,gx,gy])=>{h+=`<i class="pg" style="left:calc(var(--p)*${l});top:calc(var(--p)*${y});--t:${d}s;--d:${dl}s;--gx:${gx};--gy:${gy}"></i>`});const c=["#fff","#d8d8d8","#a8a8a8","#ececec"],k=window.LITE?6:12;for(let a=0;a<k;a++){const d=o(9,16);h+=`<i class="pq" style="left:${o(1,97).toFixed(1)}%;top:calc(var(--p)*${Math.round(o(100,2500))});--s:${Math.round(o(7,18))};--t:${d.toFixed(1)}s;--d:${(-i()*d).toFixed(1)}s;--dx:${Math.round(o(-60,60))};--a:${o(.3,.7).toFixed(2)};--c:${c[a%4]}"></i>`}t.innerHTML=h})();
+<script>(()=>{const t=document.getElementById("spFx");if(!t)return;let n=7;const i=()=>(n=16807*n%2147483647)/2147483647,o=(a,b)=>a+i()*(b-a);let h="";[[-250,150,18,0,140,-100],[300,1100,22,-7,-150,110],[-280,2000,20,-4,150,-90]].forEach(([l,y,d,dl,gx,gy])=>{h+=`<i class="pg" style="left:calc(var(--p)*${l});top:calc(var(--p)*${y});--t:${d}s;--d:${dl}s;--gx:${gx};--gy:${gy}"></i>`});const c=["#fff","#d8d8d8","#a8a8a8","#ececec"],k=8;for(let a=0;a<k;a++){const d=o(9,16);h+=`<i class="pq" style="left:${o(1,97).toFixed(1)}%;top:calc(var(--p)*${Math.round(o(100,2500))});--s:${Math.round(o(7,18))};--t:${d.toFixed(1)}s;--d:${(-i()*d).toFixed(1)}s;--dx:${Math.round(o(-60,60))};--a:${o(.3,.7).toFixed(2)};--c:${c[a%4]}"></i>`}t.innerHTML=h})();
 </script>
 <script>
 /* CreationLab index patch: BUY/FREE title + สั่งซื้อ/รับ button (ไม่ต้องแก้โค้ดเดิม) */
@@ -862,8 +877,7 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
     btns.forEach(function (bt, n) {
       var ddx = pos0[n][0] - bt.offsetLeft, ddy = pos0[n][1] - bt.offsetTop;
       var o = { duration: 760, delay: n * 45, easing: 'cubic-bezier(.34,1.6,.5,1)', fill: 'backwards' };
-      run(bt, [{ translate: ddx + 'px ' + ddy + 'px' }, { translate: '0px 0px' }], o);
-      run(bt, [{ scale: '.86' }, { scale: '1' }], o);
+      run(bt, [{ transform: 'translate3d(' + ddx + 'px,' + ddy + 'px,0) scale(.86)' }, { transform: 'translate3d(0,0,0) scale(1)' }], o);
     });
   }
 
