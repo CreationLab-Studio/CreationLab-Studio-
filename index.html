@@ -850,7 +850,12 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
     var na = on ? 0 : 1, nb = on ? 1 : 0;
     [la, lb].forEach(function (el, k) {
       var from = k ? ob : oa, to = k ? nb : na;
-      run(el, [{ opacity: from }, { opacity: to }], { duration: 520, easing: 'ease-in-out' });
+      /* จางทีละรูป ไม่ให้สองรูปเห็นพร้อมกัน: รูปเก่าจางออกก่อน แล้วรูปใหม่ค่อยจางเข้า */
+      var out = (to < from);
+      run(el, out
+        ? [{ opacity: from, easing: 'ease-out' }, { opacity: to, offset: .4 }, { opacity: to }]
+        : [{ opacity: from, offset: 0 }, { opacity: from, offset: .44, easing: 'ease-in' }, { opacity: to }],
+        { duration: 620, easing: 'linear' });
       run(el, [{ transform: 'scale(' + rx.toFixed(4) + ',' + ry.toFixed(4) + ')' }, { transform: 'scale(1,1)' }], { duration: 760, easing: 'cubic-bezier(.34,1.45,.5,1)' });
     });
     /* ปุ่มโซเชียล: เด้งไปตำแหน่งใหม่ทีละปุ่ม */
