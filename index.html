@@ -1007,7 +1007,14 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
     var a = t.closest('a[href="#notify"],a[href="#nclose"]');
     if (a) {
       e.preventDefault();
-      if (a.getAttribute('href') === '#notify' && (st === 'closed' || st === 'closing')) open(); else close();
+      if (a.getAttribute('href') === '#notify' && (st === 'closed' || st === 'closing')) {
+        open();
+        /* ขอสิทธิ์ทันทีที่กดกระดิ่ง: เบราว์เซอร์จะเด้งป็อปอัพให้กดอนุญาต */
+        if ('Notification' in window && Notification.permission === 'default') {
+          var rr = function () { if (st === 'open' || st === 'opening') { render(); layout(); } };
+          try { var q = Notification.requestPermission(rr); if (q && q.then) q.then(rr, rr); } catch (err) {}
+        }
+      } else close();
       return;
     }
     var pbtn = t.closest('#nperm');
