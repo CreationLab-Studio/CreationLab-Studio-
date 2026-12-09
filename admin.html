@@ -548,5 +548,86 @@ $("fpf").onchange=async()=>{const t=$("fpf").files[0];if($("fpf").value="",!t)re
   $('out').addEventListener('click', function () { dirty = false; });
 })();
 </script>
+<script id="admin-notify">
+/* แจ้งเตือนหน้าหลัก: ตัวเลือกตอนสร้าง/แก้ไขสินค้า + ประวัติแจ้งเตือน (ตั้งค่า) */
+(function () {
+  var on = false;
+  var pn = document.createElement('div');
+  pn.className = 'pn';
+  pn.innerHTML = '<div class="swr" style="border-top:0;padding:0"><span>แจ้งเตือนบนหน้าหลัก</span><button type="button" class="tg" id="nfTg" aria-label="แจ้งเตือน"></button></div>' +
+    '<div id="nfBox" hidden>' +
+    '<p class="mut" style="margin-top:8px">ลูกค้าจะเห็นจุดแดงที่กระดิ่ง เว้นช่องไหนว่างไว้ ระบบจะใส่ข้อความตัวอย่างให้</p>' +
+    '<label>หัวข้อ</label><input class="in" id="nfT" maxlength="60">' +
+    '<label>ข้อความ</label><textarea class="in" id="nfM" maxlength="120" style="min-height:80px"></textarea>' +
+    '<label>ป้ายมุมขวาล่าง (เช่น FREE, UPDATE, 100฿)</label><input class="in" id="nfG" maxlength="14"></div>';
+  var row = $('sv').parentNode;
+  row.parentNode.insertBefore(pn, row);
+  var tg = $('nfTg'), box = $('nfBox');
+  function paint() { tg.classList.toggle('on', on); box.hidden = !on; }
+  tg.onclick = function () { on = !on; paint(); };
+
+  var _o = openEd;
+  openEd = function (t) {
+    _o(t);
+    on = !t; /* สินค้าใหม่ = เปิดไว้ให้ / แก้ไข = ปิดไว้ */
+    $('nfT').value = $('nfM').value = $('nfG').value = '';
+    $('nfT').placeholder = t ? 'UPDATE!! ชื่อสินค้า' : 'NEW!! ชื่อสินค้า';
+    $('nfM').placeholder = t ? 'อัปเดตแอดออนแล้ว' : 'แอดออนใหม่มาแล้ว';
+    $('nfG').placeholder = t ? 'UPDATE' : 'ราคาสินค้า';
+    paint();
+  };
+  paint();
+
+  function vals(b) {
+    var ed = !!cur, pr = String(b.price || '');
+    if (/^\d+(\.\d+)?$/.test(pr)) pr += '฿';
+    return {
+      title: $('nfT').value.trim() || ((ed ? 'UPDATE!! ' : 'NEW!! ') + b.name),
+      message: $('nfM').value.trim() || (ed ? 'อัปเดตแอดออนแล้ว' : 'แอดออนใหม่มาแล้ว'),
+      tag: $('nfG').value.trim() || (ed ? 'UPDATE' : pr)
+    };
+  }
+  var _api2 = api;
+  api = function (t, e) {
+    e = e || {};
+    var save = /^\/rest\/v1\/products/.test(t) && e.b && e.b.name !== undefined && (e.m === 'POST' || e.m === 'PATCH');
+    if (!save || !on) return _api2(t, e);
+    var post = e.m === 'POST', v = vals(e.b), img = (e.b.images || [])[0] || '';
+    var e2 = post ? Object.assign({}, e, { h: Object.assign({}, e.h || {}, { Prefer: 'return=representation' }) }) : e;
+    return _api2(t, e2).then(async function (r) {
+      var pid = post ? (r && r[0] && r[0].id) : +((t.match(/id=eq\.(\d+)/) || [])[1]);
+      try {
+        await _api2('/rest/v1/notifications', { m: 'POST', b: { product_id: pid || null, title: v.title, message: v.message, tag: v.tag, image: img } });
+      } catch (err) {
+        setTimeout(function () { toast('บันทึกสินค้าแล้ว แต่ส่งแจ้งเตือนไม่สำเร็จ (รัน notifications.sql แล้วหรือยัง?)'); }, 500);
+      }
+      return r;
+    });
+  };
+
+  /* ประวัติแจ้งเตือน (แท็บตั้งค่า) */
+  var hp = document.createElement('div');
+  hp.className = 'pn';
+  hp.innerHTML = '<h3>ประวัติแจ้งเตือน (ล่าสุด 20 รายการ)</h3><div id="nhList"></div>';
+  $('vg').appendChild(hp);
+  async function loadN() {
+    var el = $('nhList');
+    try {
+      var r = await api('/rest/v1/notifications?select=id,title,message,tag,image&order=id.desc&limit=20');
+      el.innerHTML = r.length ? r.map(function (n) {
+        return '<div class="vr"><img src="' + esc(n.image || '') + '" alt=""><div class="nm">' + esc(n.title) + '<br><span class="mut" style="font-size:12px">' + esc(n.message) + '</span></div><button class="bt sm dn" data-id="' + n.id + '">ลบ</button></div>';
+      }).join('') : '<p class="mut">ยังไม่มีแจ้งเตือน</p>';
+    } catch (e) { el.innerHTML = '<p class="mut">โหลดไม่สำเร็จ — ยังไม่ได้รันไฟล์ notifications.sql ใช่ไหม?</p>'; }
+  }
+  $('nhList').onclick = async function (e) {
+    var b = e.target.closest('button[data-id]');
+    if (!b || !confirm('ลบแจ้งเตือนนี้?')) return;
+    try { await api('/rest/v1/notifications?id=eq.' + b.dataset.id, { m: 'DELETE' }); toast('ลบแล้ว'); } catch (err) { toast('ลบไม่สำเร็จ'); }
+    loadN();
+  };
+  var _show = show;
+  show = function (t) { _show(t); if (t === 'g') loadN(); };
+})();
+</script>
 </body>
 </html>
