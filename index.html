@@ -335,6 +335,11 @@ html.nopen,html.nopen body{overflow:hidden}
 .nms{position:absolute;left:calc(var(--p)*240);right:calc(var(--p)*250);top:calc(var(--p)*104);font-family:"Prompt","Minecraft",sans-serif;font-weight:600;font-size:calc(var(--p)*38);line-height:1.3;color:#fff;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
 .nit.nt .nms{right:calc(var(--p)*24)}
 .ntag{position:absolute;right:calc(var(--p)*22);bottom:calc(var(--p)*20);max-width:calc(var(--p)*300);height:calc(var(--p)*68);padding:0 calc(var(--p)*20);display:flex;align-items:center;justify-content:center;background:#13141a;border:calc(var(--p)*3) solid #3b3f4d;border-radius:calc(var(--p)*12);font-family:"Minecraft",sans-serif;font-size:calc(var(--p)*44);color:#fff;white-space:nowrap}
+.nperm{position:relative;display:flex;align-items:center;gap:calc(var(--p)*20);margin-bottom:calc(var(--p)*10);padding:0 calc(var(--p)*26);background:#13141a;border:calc(var(--p)*3) solid #3b3f4d;border-radius:calc(var(--p)*14);font-family:"Prompt",sans-serif;font-size:calc(var(--p)*32);line-height:1.25;color:#fff}
+.nperm.ask{height:calc(var(--p)*150)}.nperm.blk{height:calc(var(--p)*200);font-size:calc(var(--p)*29)}
+.nperm span{flex:1}
+.nperm button{flex:none;height:calc(var(--p)*84);padding:0 calc(var(--p)*30);border:0;border-radius:calc(var(--p)*12);background:#fff;color:#17181c;font-family:"Prompt",sans-serif;font-weight:600;font-size:calc(var(--p)*32);cursor:pointer}
+.nperm button:active{transform:scale(.95)}
 .nem{text-align:center;color:#8d92a8;font-family:"Prompt",sans-serif;font-size:calc(var(--p)*36);padding-top:calc(var(--p)*34)}
 .nclose{position:absolute;left:50%;bottom:calc(var(--p)*-2);width:calc(var(--p)*66);height:calc(var(--p)*104);margin-left:calc(var(--p)*-33)}
 .nclose .btn{display:block;position:relative;width:100%;height:100%}
@@ -858,9 +863,18 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
     var p = PRODUCTS.filter(function (x) { return x.id === n.product_id; })[0];
     return (p && p.image) || n.image || '';
   }
+  function permBox() {
+    if (!('Notification' in window)) return '';
+    var p = Notification.permission;
+    if (p === 'granted') return '';
+    if (p === 'denied') return '<div class="nperm blk"><span>แจ้งเตือนถูกบล็อกอยู่ เปิดได้ที่ ตั้งค่าไซต์ของเบราว์เซอร์ → การแจ้งเตือน → อนุญาต</span></div>';
+    return '<div class="nperm ask"><span>อนุญาตให้เว็บส่งแจ้งเตือนมาที่โทรศัพท์?</span><button type="button" id="nperm">อนุญาต</button></div>';
+  }
+  function permH() { var p = permBox(); return !p ? 0 : (p.indexOf('blk') > 0 ? 210 : 160); }
   function render() {
-    if (!N.length) { list.innerHTML = '<div class="nem">ยังไม่มีการแจ้งเตือน</div>'; return; }
-    list.innerHTML = N.map(function (n) {
+    var pb = permBox();
+    if (!N.length) { list.innerHTML = pb + '<div class="nem">ยังไม่มีการแจ้งเตือน</div>'; return; }
+    list.innerHTML = pb + N.map(function (n) {
       var t = String(n.title || ''), src = imgOf(n);
       var fs = Math.max(28, Math.min(60, Math.floor(800 / (Math.max(t.length, 1) * 0.48))));
       return '<div class="nit' + (n.tag ? '' : ' nt') + '" data-pid="' + esc(n.product_id == null ? '' : n.product_id) + '">' +
@@ -871,7 +885,7 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
     }).join('');
   }
   function layout() {
-    var n = Math.min(N.length, 5), content = n ? n * 230 - 10 : 130;
+    var n = Math.min(N.length, 5), content = (n ? n * 230 - 10 : 130) + permH();
     var maxU = innerHeight * 0.92 / PX();
     var listU = Math.max(120, Math.min(content, maxU - 302));
     var Hu = 207 + listU + 95;
@@ -993,7 +1007,16 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
     var a = t.closest('a[href="#notify"],a[href="#nclose"]');
     if (a) {
       e.preventDefault();
-      if (a.getAttribute('href') === '#notify' && (st === 'closed' || st === 'closing')) { askPerm(); open(); } else close();
+      if (a.getAttribute('href') === '#notify' && (st === 'closed' || st === 'closing')) open(); else close();
+      return;
+    }
+    var pbtn = t.closest('#nperm');
+    if (pbtn) {
+      try {
+        var r = Notification.requestPermission(function () {});
+        var after = function () { render(); layout(); };
+        if (r && r.then) r.then(after, after); else setTimeout(after, 400);
+      } catch (err) {}
       return;
     }
     var it = t.closest('.nit');
@@ -1047,7 +1070,6 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
       var d = e.data || {}; if (d.type === 'cl-open' && d.pid) openProd(+d.pid);
     });
   }
-  document.addEventListener('pointerdown', function () { askPerm(); }, { once: true });
 
   function load() {
     if (typeof SB === 'undefined' || !SB.url) return;
