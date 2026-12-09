@@ -608,12 +608,12 @@ $("fpf").onchange=async()=>{const t=$("fpf").files[0];if($("fpf").value="",!t)re
   /* ประวัติแจ้งเตือน (แท็บตั้งค่า) */
   var hp = document.createElement('div');
   hp.className = 'pn';
-  hp.innerHTML = '<h3>ประวัติแจ้งเตือน (ล่าสุด 20 รายการ)</h3><div id="nhList"></div>';
+  hp.innerHTML = '<h3>ตั้งค่าแจ้งเตือน — จัดการ/ลบแจ้งเตือน</h3><div class="row" style="margin-bottom:8px"><button class="bt sm dn" id="nhAll" type="button">ลบทั้งหมด</button></div><div id="nhList"></div>';
   $('vg').appendChild(hp);
   async function loadN() {
     var el = $('nhList');
     try {
-      var r = await api('/rest/v1/notifications?select=id,title,message,tag,image&order=id.desc&limit=20');
+      var r = await api('/rest/v1/notifications?select=id,title,message,tag,image&order=id.desc&limit=100');
       el.innerHTML = r.length ? r.map(function (n) {
         return '<div class="vr"><img src="' + esc(n.image || '') + '" alt=""><div class="nm">' + esc(n.title) + '<br><span class="mut" style="font-size:12px">' + esc(n.message) + '</span></div><button class="bt sm dn" data-id="' + n.id + '">ลบ</button></div>';
       }).join('') : '<p class="mut">ยังไม่มีแจ้งเตือน</p>';
@@ -623,6 +623,11 @@ $("fpf").onchange=async()=>{const t=$("fpf").files[0];if($("fpf").value="",!t)re
     var b = e.target.closest('button[data-id]');
     if (!b || !confirm('ลบแจ้งเตือนนี้?')) return;
     try { await api('/rest/v1/notifications?id=eq.' + b.dataset.id, { m: 'DELETE' }); toast('ลบแล้ว'); } catch (err) { toast('ลบไม่สำเร็จ'); }
+    loadN();
+  };
+  $('nhAll').onclick = async function () {
+    if (!confirm('ลบแจ้งเตือนทั้งหมดถาวร?')) return;
+    try { await api('/rest/v1/notifications?id=gt.0', { m: 'DELETE' }); toast('ลบทั้งหมดแล้ว'); } catch (err) { toast('ลบไม่สำเร็จ'); }
     loadN();
   };
   var _show = show;
