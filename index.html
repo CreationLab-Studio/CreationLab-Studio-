@@ -339,7 +339,8 @@ html.nopen,html.nopen body{overflow:hidden}
 .nperm.ask{height:calc(var(--p)*150)}.nperm.blk{height:calc(var(--p)*200);font-size:calc(var(--p)*29)}
 .nperm span{flex:1}
 .nperm button{flex:none;height:calc(var(--p)*84);padding:0 calc(var(--p)*30);border:0;border-radius:calc(var(--p)*12);background:#fff;color:#17181c;font-family:"Prompt",sans-serif;font-weight:600;font-size:calc(var(--p)*32);cursor:pointer}
-.nperm button:active{transform:scale(.95)}
+.nperm button{animation:npglow 1.8s ease-in-out infinite}
+@keyframes npglow{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.0)}50%{box-shadow:0 0 calc(var(--p)*26) calc(var(--p)*4) rgba(255,255,255,.55)}}
 .npop{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(6,6,10,.72);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s .22s}
 .npop.on{opacity:1;visibility:visible;transition:opacity .22s ease}
 .npop .pb{width:calc(var(--W)*.86);max-height:86vh;overflow:auto;box-sizing:border-box;padding:calc(var(--p)*44) calc(var(--p)*40) calc(var(--p)*40);background:#13141a;border:calc(var(--p)*4) solid #3b3f4d;border-radius:calc(var(--p)*26);box-shadow:0 calc(var(--p)*16) calc(var(--p)*60) rgba(0,0,0,.6);color:#fff;font-family:"Prompt",sans-serif;text-align:center;transform:scale(.86) translateY(calc(var(--p)*30));transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
@@ -873,7 +874,7 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
   }
   function permBox() {
     if ('Notification' in window && Notification.permission === 'granted') return '';
-    return '<div class="nperm ask"><span>อนุญาตเปิดการแจ้งเตือนร้าน</span><button type="button" id="nperm">อนุญาต</button></div>';
+    return '<div class="nperm ask"><span>อนุญาตเปิดการแจ้งเตือนร้าน CreationLab Studio</span><button type="button" id="nperm">อนุญาต</button></div>';
   }
   /* ป็อปอัพอธิบาย (ใช้แทนข้อความในแถบ) */
   var pop = document.createElement('div');
@@ -886,6 +887,28 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
     pop.querySelector('.pt').innerHTML = lines.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('');
     pop.classList.add('on');
   }
+  /* ปุ่มอนุญาต: เสียง + เด้งดึ๋ง */
+  var pressed = null;
+  function bounce(b) {
+    if (!b || !b.animate) return;
+    b.animate([{ transform: 'scale(.9)' }, { transform: 'scale(1.12)', offset: .4 }, { transform: 'scale(.97)', offset: .7 }, { transform: 'scale(1)' }],
+      { duration: 380, easing: 'ease-out' });
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('#nperm') : null;
+    if (!b) return;
+    pressed = b;
+    try { window.SPX && window.SPX.keySound && window.SPX.keySound('key'); } catch (er) {}
+    if (b.animate) b.animate([{ transform: 'scale(1)' }, { transform: 'scale(.9)' }], { duration: 90, fill: 'forwards', easing: 'ease-out' });
+  }, true);
+  function release() {
+    if (!pressed) return;
+    var b = pressed; pressed = null;
+    b.getAnimations && b.getAnimations().forEach(function (a) { if (a.fill === 'forwards') a.cancel(); });
+    bounce(b);
+  }
+  document.addEventListener('pointerup', release, true);
+  document.addEventListener('pointercancel', release, true);
   var UA = navigator.userAgent || '';
   var isIOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var isStandalone = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
@@ -1049,11 +1072,6 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
       e.preventDefault();
       if (a.getAttribute('href') === '#notify' && (st === 'closed' || st === 'closing')) {
         open();
-        /* ขอสิทธิ์ทันทีที่กดกระดิ่ง: เบราว์เซอร์จะเด้งป็อปอัพให้กดอนุญาต */
-        if ('Notification' in window && Notification.permission === 'default') {
-          var rr = function () { if (st === 'open' || st === 'opening') { render(); layout(); } };
-          try { var q = Notification.requestPermission(rr); if (q && q.then) q.then(rr, rr); } catch (err) {}
-        }
       } else close();
       return;
     }
@@ -1061,9 +1079,18 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
     if (pbtn) {
       if (!('Notification' in window)) { helpPop(true); return; }
       if (Notification.permission === 'denied') { helpPop(false); return; }
+      var t0 = performance.now();
       var after = function () {
         if (Notification.permission === 'granted') { render(); layout(); }
-        else if (Notification.permission === 'denied' || isInApp) helpPop(false);
+        else if (Notification.permission === 'denied') helpPop(false);
+        else if (performance.now() - t0 < 500 || isInApp) {
+          /* เบราว์เซอร์ไม่ยอมแสดงป็อปอัพ (ตอบกลับทันที) */
+          showPop('ป็อปอัพอนุญาตไม่ขึ้น?', [
+            'เบราว์เซอร์ไม่แสดงหน้าต่างขออนุญาต ลองตามนี้:',
+            '1. ไอคอนซ้ายช่องที่อยู่เว็บ → การอนุญาต → รีเซ็ตการอนุญาต แล้วรีเฟรชหน้า',
+            '2. ตั้งค่ามือถือ → แอป → Chrome → การแจ้งเตือน ต้องเปิดอยู่',
+            '3. ต้องไม่ใช่โหมดไม่ระบุตัวตน และไม่ได้เปิดผ่านแอปอื่น']);
+        }
       };
       try { var r = Notification.requestPermission(function () {}); if (r && r.then) r.then(after, after); else setTimeout(after, 400); } catch (err) { helpPop(true); }
       return;
