@@ -329,11 +329,11 @@ html.nopen,html.nopen body{overflow:hidden}
 .nit:last-child{margin-bottom:0}
 .nit{position:relative;height:calc(var(--p)*220);margin-bottom:calc(var(--p)*10);background:url(/notify-item.png) 0 0/100% 100% no-repeat;cursor:pointer;-webkit-user-select:none;user-select:none;transition:transform .12s ease}
 .nit:active{transform:scale(.975)}
-.nth{position:absolute;left:calc(var(--p)*16);top:calc(var(--p)*15);width:calc(var(--p)*190);height:calc(var(--p)*190);border-radius:calc(var(--p)*12);overflow:hidden;background:#20222c}
+.nth{position:absolute;left:calc(var(--p)*80);top:calc(var(--p)*15);width:calc(var(--p)*190);height:calc(var(--p)*190);border-radius:calc(var(--p)*12);overflow:hidden;background:#20222c}
 .nth img{width:100%;height:100%;object-fit:cover}
-.nno{position:absolute;z-index:2;left:calc(var(--p)*16);top:calc(var(--p)*15);width:calc(var(--p)*190);height:calc(var(--p)*190);display:flex;align-items:center;justify-content:center;font-family:"Minecraft",sans-serif;font-size:calc(var(--p)*46);line-height:1;color:#fff;text-shadow:0 0 calc(var(--p)*6) #000,0 calc(var(--p)*3) 0 #000,calc(var(--p)*3) 0 0 #000,calc(var(--p)*-3) 0 0 #000,0 calc(var(--p)*-3) 0 #000;pointer-events:none}
-.ntt{position:absolute;left:calc(var(--p)*240);right:calc(var(--p)*24);top:calc(var(--p)*28);font-family:"Minecraft","ThaiPixel","Prompt",sans-serif;color:#eceef4;text-shadow:0 calc(var(--p)*3) 0 #3b3f4d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
-.nms{position:absolute;left:calc(var(--p)*240);right:calc(var(--p)*250);top:calc(var(--p)*104);font-family:"Prompt","Minecraft",sans-serif;font-weight:600;font-size:calc(var(--p)*38);line-height:1.3;color:#fff;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.nno{position:absolute;z-index:2;left:calc(var(--p)*14);top:0;width:calc(var(--p)*62);height:100%;display:flex;align-items:center;justify-content:center;font-family:"Minecraft",sans-serif;font-size:calc(var(--p)*42);line-height:1;color:#fff;text-shadow:0 calc(var(--p)*3) 0 #3b3f4d;pointer-events:none}
+.ntt{position:absolute;left:calc(var(--p)*304);right:calc(var(--p)*24);top:calc(var(--p)*28);font-family:"Minecraft","ThaiPixel","Prompt",sans-serif;color:#eceef4;text-shadow:0 calc(var(--p)*3) 0 #3b3f4d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.nms{position:absolute;left:calc(var(--p)*304);right:calc(var(--p)*250);top:calc(var(--p)*104);font-family:"Prompt","Minecraft",sans-serif;font-weight:600;font-size:calc(var(--p)*38);line-height:1.3;color:#fff;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
 .nit.nt .nms{right:calc(var(--p)*24)}
 .ntag{position:absolute;right:calc(var(--p)*22);bottom:calc(var(--p)*20);max-width:calc(var(--p)*300);height:calc(var(--p)*68);padding:0 calc(var(--p)*20);display:flex;align-items:center;justify-content:center;background:#13141a;border:calc(var(--p)*3) solid #3b3f4d;border-radius:calc(var(--p)*12);font-family:"Minecraft",sans-serif;font-size:calc(var(--p)*44);color:#fff;white-space:nowrap}
 .nperm{box-sizing:border-box;position:relative;display:flex;align-items:center;gap:calc(var(--p)*20);margin-bottom:calc(var(--p)*10);padding:0 calc(var(--p)*26);background:#13141a;border:calc(var(--p)*3) solid #3b3f4d;border-radius:calc(var(--p)*14);font-family:"Prompt",sans-serif;font-size:calc(var(--p)*32);line-height:1.25;color:#fff}
@@ -937,7 +937,7 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
     if (!N.length) { list.innerHTML = pb + '<div class="nem">ยังไม่มีการแจ้งเตือน</div>'; return; }
     list.innerHTML = pb + N.map(function (n, i) {
       var t = String(n.title || ''), src = imgOf(n);
-      var fs = Math.max(28, Math.min(60, Math.floor(800 / (Math.max(t.length, 1) * 0.48))));
+      var fs = Math.max(28, Math.min(60, Math.floor(730 / (Math.max(t.length, 1) * 0.48))));
       return '<div class="nit' + (n.tag ? '' : ' nt') + '" data-pid="' + esc(n.product_id == null ? '' : n.product_id) + '">' +
         '<div class="nno">' + (i + 1) + '</div>' +
         '<div class="nth">' + (src ? '<img src="' + esc(src) + '" alt="" decoding="async">' : '') + '</div>' +
