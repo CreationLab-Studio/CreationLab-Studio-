@@ -508,5 +508,45 @@ $("fpf").onchange=async()=>{const t=$("fpf").files[0];if($("fpf").value="",!t)re
   $('out').addEventListener('click', function () { dirty = false; });
 })();
 </script>
+<script id="admin-order">
+/* ตั้งค่า > ข้อความที่คัดลอกตอนลูกค้ากดสั่งซื้อ (เก็บที่ตาราง settings, key = order) */
+(function () {
+  var DEF = 'สนใจสั่งซื้อ {name} ราคา {price}';
+  var pn = document.createElement('div');
+  pn.className = 'pn';
+  pn.innerHTML = '<h3>ข้อความคัดลอกตอนกดสั่งซื้อ</h3><p class="mut">ลูกค้ากดปุ่มสั่งซื้อ ระบบจะคัดลอกข้อความนี้ให้ก่อนพาไปที่ลิงก์ ใช้ {name} = ชื่อสินค้า, {price} = ราคา เว้นว่างไว้ = ไม่คัดลอก</p>' +
+    '<textarea class="in" id="otx" style="min-height:110px"></textarea><p class="err" id="otErr"></p>' +
+    '<button type="button" class="bt pri" id="otSave" style="width:100%" disabled>บันทึกข้อความ</button>';
+  $('vg').appendChild(pn);
+  var box = $('otx'), save = $('otSave'), err = $('otErr'), dirty = false, seq = 0;
+  box.addEventListener('input', function () { dirty = true; });
+  async function load() {
+    if (dirty) return;
+    var id = ++seq;
+    save.disabled = true; err.textContent = '';
+    try {
+      var r = await api('/rest/v1/settings?key=eq.order&select=value');
+      if (id !== seq) return;
+      var v = r && r[0] && r[0].value;
+      if (!dirty) box.value = v && typeof v.text === 'string' ? v.text : DEF;
+      save.disabled = false;
+    } catch (e) { err.textContent = 'โหลดข้อความไม่สำเร็จ ลองกดรีเฟรชแล้วเข้าใหม่'; return; }
+    try { await api('/rest/v1/rpc/order_text', { m: 'POST', b: {} }); }
+    catch (e) { if (/PGRST202|42883|order_text/i.test(String(e && e.message))) err.textContent = 'ยังไม่ได้รันไฟล์ order-text.sql ใน Supabase หน้าหลักจะยังไม่เห็นข้อความที่แก้'; }
+  }
+  save.onclick = async function () {
+    save.disabled = true;
+    try {
+      await api('/rest/v1/settings?on_conflict=key', { m: 'POST', b: { key: 'order', value: { text: box.value } }, h: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+      dirty = false;
+      toast('บันทึกข้อความแล้ว');
+    } catch (e) { toast('บันทึกข้อความไม่สำเร็จ'); }
+    save.disabled = false;
+  };
+  var _show = show;
+  show = function (t) { _show(t); if (t === 'g') load(); };
+  $('out').addEventListener('click', function () { dirty = false; });
+})();
+</script>
 </body>
 </html>
