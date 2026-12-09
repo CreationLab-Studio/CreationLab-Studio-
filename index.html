@@ -340,6 +340,14 @@ html.nopen,html.nopen body{overflow:hidden}
 .nperm span{flex:1}
 .nperm button{flex:none;height:calc(var(--p)*84);padding:0 calc(var(--p)*30);border:0;border-radius:calc(var(--p)*12);background:#fff;color:#17181c;font-family:"Prompt",sans-serif;font-weight:600;font-size:calc(var(--p)*32);cursor:pointer}
 .nperm button:active{transform:scale(.95)}
+.npop{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(6,6,10,.72);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s .22s}
+.npop.on{opacity:1;visibility:visible;transition:opacity .22s ease}
+.npop .pb{width:calc(var(--W)*.86);max-height:86vh;overflow:auto;box-sizing:border-box;padding:calc(var(--p)*44) calc(var(--p)*40) calc(var(--p)*40);background:#13141a;border:calc(var(--p)*4) solid #3b3f4d;border-radius:calc(var(--p)*26);box-shadow:0 calc(var(--p)*16) calc(var(--p)*60) rgba(0,0,0,.6);color:#fff;font-family:"Prompt",sans-serif;text-align:center;transform:scale(.86) translateY(calc(var(--p)*30));transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.npop.on .pb{transform:none}
+.npop h4{margin:0 0 calc(var(--p)*22);font-size:calc(var(--p)*44);font-weight:700}
+.npop p{margin:0 0 calc(var(--p)*14);font-size:calc(var(--p)*33);line-height:1.4;color:#d7dae6;text-align:left}
+.npop button{margin-top:calc(var(--p)*18);height:calc(var(--p)*92);padding:0 calc(var(--p)*70);border:0;border-radius:calc(var(--p)*14);background:#fff;color:#17181c;font-family:"Prompt",sans-serif;font-weight:700;font-size:calc(var(--p)*36);cursor:pointer}
+.npop button:active{transform:scale(.95)}
 .nem{text-align:center;color:#8d92a8;font-family:"Prompt",sans-serif;font-size:calc(var(--p)*36);padding-top:calc(var(--p)*34)}
 .nclose{position:absolute;left:50%;bottom:calc(var(--p)*-2);width:calc(var(--p)*66);height:calc(var(--p)*104);margin-left:calc(var(--p)*-33)}
 .nclose .btn{display:block;position:relative;width:100%;height:100%}
@@ -864,9 +872,41 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
     return (p && p.image) || n.image || '';
   }
   function permBox() {
-    if (!('Notification' in window)) return '';
-    if (Notification.permission === 'granted') return '';
+    if ('Notification' in window && Notification.permission === 'granted') return '';
     return '<div class="nperm ask"><span>อนุญาตเปิดการแจ้งเตือนร้าน</span><button type="button" id="nperm">อนุญาต</button></div>';
+  }
+  /* ป็อปอัพอธิบาย (ใช้แทนข้อความในแถบ) */
+  var pop = document.createElement('div');
+  pop.className = 'npop';
+  pop.innerHTML = '<div class="pb"><h4></h4><div class="pt"></div><button type="button">ตกลง</button></div>';
+  document.body.appendChild(pop);
+  pop.addEventListener('click', function (e) { if (e.target === pop || e.target.tagName === 'BUTTON') pop.classList.remove('on'); });
+  function showPop(title, lines) {
+    pop.querySelector('h4').textContent = title;
+    pop.querySelector('.pt').innerHTML = lines.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('');
+    pop.classList.add('on');
+  }
+  var UA = navigator.userAgent || '';
+  var isIOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isStandalone = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+  var isInApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|MicroMessenger|Messenger|Twitter|Snapchat|Discord|; wv\)/i.test(UA);
+  function helpPop(unsupported) {
+    if (isInApp) return showPop('เปิดในเบราว์เซอร์ก่อน', [
+      'แอปที่คุณเปิดเว็บอยู่ (เช่น Facebook, Line, Instagram, TikTok) ไม่รองรับการแจ้งเตือนของเว็บ',
+      'กดปุ่มเมนู ⋮ หรือ … แล้วเลือก "เปิดในเบราว์เซอร์" (Chrome / Safari) จากนั้นกดอนุญาตอีกครั้ง']);
+    if (isIOS && !isStandalone) return showPop('เปิดแจ้งเตือนบน iPhone / iPad', [
+      '1. เปิดเว็บนี้ด้วย Safari แล้วกดปุ่มแชร์ (ไอคอนสี่เหลี่ยมมีลูกศรขึ้น)',
+      '2. เลือก "เพิ่มไปยังหน้าจอโฮม" แล้วกดเพิ่ม',
+      '3. เปิดเว็บจากไอคอนบนหน้าจอโฮม แล้วกดกระดิ่ง → อนุญาต',
+      '(ต้องใช้ iOS 16.4 ขึ้นไป)']);
+    if (unsupported) return showPop('เบราว์เซอร์นี้ไม่รองรับ', [
+      'เบราว์เซอร์นี้ไม่รองรับแจ้งเตือนจากเว็บ ลองเปิดเว็บด้วย Chrome หรือ Safari']);
+    if (isIOS) return showPop('เปิดแจ้งเตือนไม่ได้', [
+      'ไปที่ ตั้งค่า → แจ้งเตือน → เลือกแอปของเว็บนี้ แล้วเปิด "อนุญาตการแจ้งเตือน"']);
+    showPop('แจ้งเตือนถูกบล็อกอยู่', [
+      '1. แตะไอคอนด้านซ้ายของช่องที่อยู่เว็บ',
+      '2. เลือก "การอนุญาต" แล้วเปิด "การแจ้งเตือน" เป็น อนุญาต (หรือกด รีเซ็ตการอนุญาต)',
+      '3. รีเฟรชหน้าเว็บ แล้วกดอนุญาตอีกครั้ง']);
   }
   function render() {
     var pb = permBox();
@@ -1019,15 +1059,13 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
     }
     var pbtn = t.closest('#nperm');
     if (pbtn) {
-      var box = pbtn.parentNode, after = function () {
-        if (Notification.permission === 'denied') {
-          box.className = 'nperm blk';
-          box.innerHTML = '<span>เบราว์เซอร์บล็อกไว้ เปิดได้ที่ ไอคอนข้างช่องที่อยู่เว็บ → การอนุญาต → การแจ้งเตือน → อนุญาต</span>';
-        } else render();
-        layout();
+      if (!('Notification' in window)) { helpPop(true); return; }
+      if (Notification.permission === 'denied') { helpPop(false); return; }
+      var after = function () {
+        if (Notification.permission === 'granted') { render(); layout(); }
+        else if (Notification.permission === 'denied' || isInApp) helpPop(false);
       };
-      if (Notification.permission === 'denied') { after(); return; }
-      try { var r = Notification.requestPermission(function () {}); if (r && r.then) r.then(after, after); else setTimeout(after, 400); } catch (err) {}
+      try { var r = Notification.requestPermission(function () {}); if (r && r.then) r.then(after, after); else setTimeout(after, 400); } catch (err) { helpPop(true); }
       return;
     }
     var it = t.closest('.nit');
