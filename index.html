@@ -1094,16 +1094,11 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
     var a = document.querySelector('#products a[href="#buy-' + (i + 1) + '"]');
     if (a) a.click();
   }
-  /* เปิดจากแจ้งเตือนของโทรศัพท์: /?np=รหัสสินค้า -> เปิดหน้าสินค้านั้น */
+  /* เปิดจากแจ้งเตือนของโทรศัพท์: /?notif=1 -> เปิดหน้าแจ้งเตือนในเว็บ */
   (function () {
-    var m = /[?&]np=(\d+)/.exec(location.search); if (!m) return;
-    var pid = +m[1], tries = 0;
+    if (!/[?&]notif=1/.test(location.search)) return;
     try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
-    var iv = setInterval(function () {
-      tries++;
-      if (typeof PRODUCTS !== 'undefined' && PRODUCTS.some(function (p) { return p.id === pid; })) { clearInterval(iv); setTimeout(function () { openProd(pid); }, 700); }
-      else if (tries > 50) clearInterval(iv);
-    }, 300);
+    setTimeout(open, 1100);
   })();
   document.addEventListener('click', function (e) {
     var t = e.target;
@@ -1186,7 +1181,7 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
   if (canNotify && navigator.serviceWorker) {
     try { navigator.serviceWorker.register('/sw.js').catch(function () {}); } catch (e) {}
     navigator.serviceWorker.addEventListener('message', function (e) {
-      var d = e.data || {}; if (d.type === 'cl-open' && d.pid) openProd(+d.pid);
+      var d = e.data || {}; if (d.type === 'cl-notify' || d.type === 'cl-open') { if (!(window.PP && window.PP.open)) setTimeout(open, 150); }
     });
   }
 
