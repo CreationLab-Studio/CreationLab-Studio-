@@ -331,7 +331,7 @@ html.nopen,html.nopen body{overflow:hidden}
 .nit:active{transform:scale(.975)}
 .nth{position:absolute;left:calc(var(--p)*16);top:calc(var(--p)*15);width:calc(var(--p)*190);height:calc(var(--p)*190);border-radius:calc(var(--p)*12);overflow:hidden;background:#20222c}
 .nth img{width:100%;height:100%;object-fit:cover}
-.nno{position:absolute;z-index:2;left:calc(var(--p)*4);top:calc(var(--p)*3);min-width:calc(var(--p)*56);height:calc(var(--p)*56);padding:0 calc(var(--p)*10);box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#13141a;border:calc(var(--p)*3) solid #3b3f4d;border-radius:calc(var(--p)*14);font-family:"Minecraft",sans-serif;font-size:calc(var(--p)*34);line-height:1;color:#fff;pointer-events:none}
+.nno{position:absolute;z-index:2;left:calc(var(--p)*16);top:calc(var(--p)*15);width:calc(var(--p)*190);height:calc(var(--p)*190);display:flex;align-items:center;justify-content:center;font-family:"Minecraft",sans-serif;font-size:calc(var(--p)*46);line-height:1;color:#fff;text-shadow:0 0 calc(var(--p)*6) #000,0 calc(var(--p)*3) 0 #000,calc(var(--p)*3) 0 0 #000,calc(var(--p)*-3) 0 0 #000,0 calc(var(--p)*-3) 0 #000;pointer-events:none}
 .ntt{position:absolute;left:calc(var(--p)*240);right:calc(var(--p)*24);top:calc(var(--p)*28);font-family:"Minecraft","ThaiPixel","Prompt",sans-serif;color:#eceef4;text-shadow:0 calc(var(--p)*3) 0 #3b3f4d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
 .nms{position:absolute;left:calc(var(--p)*240);right:calc(var(--p)*250);top:calc(var(--p)*104);font-family:"Prompt","Minecraft",sans-serif;font-weight:600;font-size:calc(var(--p)*38);line-height:1.3;color:#fff;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
 .nit.nt .nms{right:calc(var(--p)*24)}
@@ -351,7 +351,7 @@ html.nopen,html.nopen body{overflow:hidden}
 .npop button{margin-top:calc(var(--p)*18);height:calc(var(--p)*92);padding:0 calc(var(--p)*70);border:0;border-radius:calc(var(--p)*14);background:#fff;color:#17181c;font-family:"Prompt",sans-serif;font-weight:700;font-size:calc(var(--p)*36);cursor:pointer}
 .npop button:active{transform:scale(.95)}
 .nem{text-align:center;color:#8d92a8;font-family:"Prompt",sans-serif;font-size:calc(var(--p)*36);padding-top:calc(var(--p)*34)}
-.nclose{position:absolute;left:50%;bottom:calc(var(--p)*4);width:calc(var(--p)*46);height:calc(var(--p)*72);margin-left:calc(var(--p)*-23)}
+.nclose{position:absolute;left:50%;bottom:calc(var(--p)*16);width:calc(var(--p)*46);height:calc(var(--p)*72);margin-left:calc(var(--p)*-23)}
 .nclose .btn{display:block;position:relative;width:100%;height:100%}
 .nclose .btn img{display:block;width:100%;height:100%;object-fit:contain}
 </style>
@@ -952,8 +952,8 @@ fetch(base+"/rest/v1/products?select=*&order=id.desc",{headers:hd}).then(e=>e.ok
     var content = last ? (last.offsetTop + last.offsetHeight) / PX() : 130;
     if (N.length > 4) content += 52; /* เผื่อที่ให้ขอบจางด้านล่าง ไม่ให้ทับรายการที่ 5 */
     var maxU = innerHeight * 0.92 / PX();
-    var listU = Math.max(120, Math.min(content, maxU - 285));
-    var Hu = 207 + listU + 78;
+    var listU = Math.max(120, Math.min(content, maxU - 311));
+    var Hu = 207 + listU + 104;
     base.style.setProperty('--h', Hu);
     wrap.style.height = 'calc(var(--p)*' + listU + ')';
     fade();
